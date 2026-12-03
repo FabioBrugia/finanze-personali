@@ -7,7 +7,9 @@ import { ACCOUNT_KIND_LABEL, type Account, type AccountKind, type Category, type
 export default function Settings({ email }: { email: string }) {
   return (
     <>
-      <h1>Impostazioni</h1>
+      <header className="page-head">
+        <h1>Impostazioni</h1>
+      </header>
       <Accounts />
       <Categories />
       <section className="card">

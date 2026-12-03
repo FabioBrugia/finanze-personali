@@ -4,6 +4,7 @@ import { dayLabel, formatEuro, monthLabel, shiftMonth } from '../lib/format'
 import { monthTotals } from '../lib/summary'
 import type { Transaction } from '../types'
 import TransactionRow from '../components/TransactionRow'
+import { IconChevron } from '../components/Icons'
 
 interface Props {
   month: string
@@ -29,15 +30,18 @@ export default function Transactions({ month, setMonth, onOpen }: Props) {
 
   return (
     <>
-      <div className="month-nav">
-        <button aria-label="Mese precedente" onClick={() => setMonth(shiftMonth(month, -1))}>
-          ‹
-        </button>
-        <h1>{monthLabel(month)}</h1>
-        <button aria-label="Mese successivo" onClick={() => setMonth(shiftMonth(month, 1))}>
-          ›
-        </button>
-      </div>
+      <header className="page-head">
+        <h1>Movimenti</h1>
+        <div className="month-switch">
+          <button aria-label="Mese precedente" onClick={() => setMonth(shiftMonth(month, -1))}>
+            <IconChevron dir="left" />
+          </button>
+          <span>{monthLabel(month)}</span>
+          <button aria-label="Mese successivo" onClick={() => setMonth(shiftMonth(month, 1))}>
+            <IconChevron />
+          </button>
+        </div>
+      </header>
 
       <div className="filters">
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Categoria">
@@ -58,7 +62,7 @@ export default function Transactions({ month, setMonth, onOpen }: Props) {
         </select>
       </div>
 
-      <div className="card stats">
+      <div className="card stats compact">
         <div>
           <span className="muted">Entrate</span>
           <strong className="income">{formatEuro(totals.income)}</strong>
@@ -76,7 +80,10 @@ export default function Transactions({ month, setMonth, onOpen }: Props) {
       {list.length === 0 && <p className="muted center-text">Nessun movimento in questo mese.</p>}
       {[...byDay].map(([day, items]) => (
         <section key={day} className="card day">
-          <h3>{dayLabel(day)}</h3>
+          <h3>
+            <span>{dayLabel(day)}</span>
+            <span>{formatEuro(items.reduce((s, t) => s + (t.kind === 'income' ? t.amount : t.kind === 'expense' ? -t.amount : 0), 0))}</span>
+          </h3>
           <ul className="list">
             {items.map((t) => (
               <TransactionRow key={t.id} t={t} onOpen={onOpen} />

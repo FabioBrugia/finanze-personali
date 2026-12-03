@@ -11,6 +11,9 @@ I dati stanno su [Supabase](https://supabase.com) (database Postgres + login), q
 - Home con saldo totale, entrate/uscite del mese e ultimi movimenti.
 - Elenco movimenti per mese, raggruppato per giorno, con filtri per categoria e conto.
 - Gestione di conti e categorie (14 categorie di partenza create al primo accesso).
+- Analisi: uscite per categoria, entrate/uscite degli ultimi 6 mesi, saldo degli ultimi 90 giorni.
+- Budget mensili per categoria, con avvisi in Home all'80% e al superamento.
+- Interfaccia per telefono (barra in basso) e computer (menu laterale), tema chiaro e scuro.
 
 ## Configurazione
 

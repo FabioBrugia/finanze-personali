@@ -9,8 +9,10 @@ import Home from './screens/Home'
 import Transactions from './screens/Transactions'
 import Settings from './screens/Settings'
 import TransactionForm from './screens/TransactionForm'
+import Analysis from './screens/Analysis'
+import { IconChart, IconHome, IconList, IconPlus, IconSettings } from './components/Icons'
 
-type Tab = 'home' | 'transactions' | 'settings'
+type Tab = 'home' | 'transactions' | 'analysis' | 'settings'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -61,30 +63,47 @@ function Shell({ email }: { email: string }) {
 
   if (editing !== undefined) return <TransactionForm initial={editing} onClose={() => setEditing(undefined)} />
 
+  const nav = (
+    <>
+      <TabButton current={tab} value="home" label="Home" icon={<IconHome />} onClick={setTab} />
+      <TabButton current={tab} value="transactions" label="Movimenti" icon={<IconList />} onClick={setTab} />
+      <TabButton current={tab} value="analysis" label="Analisi" icon={<IconChart />} onClick={setTab} />
+      <TabButton current={tab} value="settings" label="Impostazioni" icon={<IconSettings />} onClick={setTab} />
+    </>
+  )
+
   return (
     <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">€</span> Finanze
+        </div>
+        <button className="primary new-btn" onClick={() => setEditing(null)}>
+          <IconPlus /> Nuovo movimento
+        </button>
+        <nav>{nav}</nav>
+      </aside>
       <main className="content">
-        {tab === 'home' && <Home onOpen={setEditing} onSeeAll={() => setTab('transactions')} />}
+        {tab === 'home' && (
+          <Home onOpen={setEditing} onSeeAll={() => setTab('transactions')} onAnalysis={() => setTab('analysis')} />
+        )}
         {tab === 'transactions' && <Transactions month={month} setMonth={setMonth} onOpen={setEditing} />}
+        {tab === 'analysis' && <Analysis month={month} setMonth={setMonth} />}
         {tab === 'settings' && <Settings email={email} />}
       </main>
       <button className="fab" aria-label="Nuovo movimento" onClick={() => setEditing(null)}>
-        +
+        <IconPlus />
       </button>
-      <nav className="tabbar">
-        <TabButton current={tab} value="home" label="Home" icon="⌂" onClick={setTab} />
-        <TabButton current={tab} value="transactions" label="Movimenti" icon="☰" onClick={setTab} />
-        <TabButton current={tab} value="settings" label="Impostazioni" icon="⚙" onClick={setTab} />
-      </nav>
+      <nav className="tabbar">{nav}</nav>
     </div>
   )
 }
 
-function TabButton(p: { current: Tab; value: Tab; label: string; icon: string; onClick: (t: Tab) => void }) {
+function TabButton(p: { current: Tab; value: Tab; label: string; icon: React.ReactNode; onClick: (t: Tab) => void }) {
   return (
-    <button className={p.current === p.value ? 'active' : ''} onClick={() => p.onClick(p.value)}>
-      <span aria-hidden>{p.icon}</span>
-      {p.label}
+    <button className={p.current === p.value ? 'active' : ''} aria-current={p.current === p.value ? 'page' : undefined} onClick={() => p.onClick(p.value)}>
+      {p.icon}
+      <span>{p.label}</span>
     </button>
   )
 }

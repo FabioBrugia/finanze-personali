@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { DEFAULT_CATEGORIES } from './defaults'
-import type { Account, Category, NewTransaction, Transaction } from '../types'
+import type { Account, Budget, Category, NewTransaction, Transaction } from '../types'
 
 interface DataState {
   loading: boolean
@@ -9,6 +9,7 @@ interface DataState {
   accounts: Account[]
   categories: Category[]
   transactions: Transaction[] // tutte, dalla più recente
+  budgets: Budget[]
   balances: Map<string, number> // saldo per conto
   reload: () => Promise<void>
   saveTransaction: (t: NewTransaction, id?: string) => Promise<void>
@@ -16,6 +17,8 @@ interface DataState {
   saveAccount: (a: Omit<Account, 'id'>, id?: string) => Promise<void>
   saveCategory: (c: Omit<Category, 'id'>, id?: string) => Promise<void>
   deleteCategory: (id: string) => Promise<void>
+  /** Imposta il budget di una categoria dal mese indicato in poi; con amount null lo rimuove. */
+  setBudget: (categoryId: string, month: string, amount: number | null) => Promise<void>
 }
 
 const DataContext = createContext<DataState | null>(null)
@@ -52,11 +55,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [budgets, setBudgets] = useState<Budget[]>([])
 
   const reload = useCallback(async () => {
     try {
       setError(null)
-      let [acc, cat, tx]: [Account[], Category[], Transaction[]] = await Promise.all([
+      let [acc, cat, tx, bud]: [Account[], Category[], Transaction[], Budget[]] = await Promise.all([
         check(supabase.from('accounts').select('*').order('created_at')),
         check(supabase.from('categories').select('*').order('name')),
         check(
@@ -66,6 +70,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             .order('date', { ascending: false })
             .order('created_at', { ascending: false }),
         ),
+        check(supabase.from('budgets').select('*').order('month')),
       ])
       if (tx.length === 0 && (acc.length === 0 || cat.length === 0)) {
         seeding ??= seedDefaults(acc, cat).finally(() => (seeding = null))
@@ -74,6 +79,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setAccounts(acc.map((a) => ({ ...a, initial_balance: num(a.initial_balance) })))
       setCategories(cat)
       setTransactions(tx.map((t) => ({ ...t, amount: num(t.amount) })))
+      setBudgets(bud.map((b) => ({ ...b, amount: num(b.amount), month: String(b.month).slice(0, 7) })))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -116,12 +122,30 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [reload],
   )
 
+  const setBudget = useCallback(
+    async (categoryId: string, month: string, amount: number | null) => {
+      const day = `${month}-01`
+      if (amount === null) {
+        // Rimuove il budget della categoria (tutti i mesi).
+        await check(supabase.from('budgets').delete().eq('category_id', categoryId))
+      } else {
+        await check(
+          supabase.from('budgets').upsert({ category_id: categoryId, month: day, amount }, { onConflict: 'user_id,category_id,month' }),
+        )
+      }
+      await reload()
+    },
+    [reload],
+  )
+
   const value: DataState = {
     loading,
     error,
     accounts,
     categories,
     transactions,
+    budgets,
+    setBudget,
     balances,
     reload,
     saveTransaction: (t, id) => upsert('transactions', t, id),

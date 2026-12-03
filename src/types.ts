@@ -36,3 +36,10 @@ export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = {
   card: 'Carta',
   savings: 'Risparmi',
 }
+
+export interface Budget {
+  id: string
+  category_id: string
+  month: string // YYYY-MM: vale da questo mese in poi, finché non ne viene impostato uno nuovo
+  amount: number
+}

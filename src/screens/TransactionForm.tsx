@@ -64,7 +64,7 @@ export default function TransactionForm({ initial, onClose }: { initial: Transac
   }
 
   return (
-    <div className="app">
+    <div className="app form-page">
       <header className="topbar">
         <button className="link" onClick={onClose}>
           Annulla
