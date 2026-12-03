@@ -73,3 +73,9 @@ begin
     );
   end loop;
 end $$;
+
+-- I progetti Supabase recenti non danno più permessi automatici sulle nuove tabelle:
+-- li concediamo solo agli utenti autenticati (gli anonimi restano esclusi).
+grant select, insert, update, delete
+  on public.accounts, public.categories, public.transactions, public.budgets
+  to authenticated;
