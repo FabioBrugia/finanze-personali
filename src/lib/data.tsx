@@ -31,14 +31,18 @@ async function check(p: PromiseLike<{ data: any; error: { message: string } | nu
   return data ?? []
 }
 
+// Primo accesso: crea i conti e le categorie di partenza che mancano (una sola volta).
 let seeding: Promise<[Account[], Category[]]> | null = null
 
-async function seedDefaults(): Promise<[Account[], Category[]]> {
-  const acc = await check(
-    supabase.from('accounts').insert([{ name: 'Conto corrente', kind: 'bank' }, { name: 'Contanti', kind: 'cash' }]).select(),
-  )
-  const cat = await check(supabase.from('categories').insert(DEFAULT_CATEGORIES).select())
-  cat.sort((a: Category, b: Category) => a.name.localeCompare(b.name))
+async function seedDefaults(acc: Account[], cat: Category[]): Promise<[Account[], Category[]]> {
+  if (acc.length === 0)
+    acc = await check(
+      supabase.from('accounts').insert([{ name: 'Conto corrente', kind: 'bank' }, { name: 'Contanti', kind: 'cash' }]).select(),
+    )
+  if (cat.length === 0) {
+    cat = await check(supabase.from('categories').insert(DEFAULT_CATEGORIES).select())
+    cat.sort((a, b) => a.name.localeCompare(b.name))
+  }
   return [acc, cat]
 }
 
@@ -63,9 +67,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             .order('created_at', { ascending: false }),
         ),
       ])
-      // Primo accesso: crea conto e categorie di partenza (una sola volta).
-      if (acc.length === 0 && cat.length === 0 && tx.length === 0) {
-        seeding ??= seedDefaults()
+      if (tx.length === 0 && (acc.length === 0 || cat.length === 0)) {
+        seeding ??= seedDefaults(acc, cat).finally(() => (seeding = null))
         ;[acc, cat] = await seeding
       }
       setAccounts(acc.map((a) => ({ ...a, initial_balance: num(a.initial_balance) })))
